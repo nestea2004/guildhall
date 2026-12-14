@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { requireUser } from './auth.js';
+import { decrypt, encrypt } from './crypto.js';
+import { logEvent } from './security.js';
 import { config } from './config.js';
 import { one, q } from './db.js';
 
@@ -155,7 +157,7 @@ export async function syncUser(userId: number): Promise<{ synced: number; note?:
 
   let slugs: string[] = [];
   if (new Date(link.token_expires_at) > new Date()) {
-    const account = await apiGet('/profile/user/wow', link.access_token);
+    const account = await apiGet('/profile/user/wow', decrypt(link.access_token));
     for (const acct of account?.wow_accounts ?? []) {
       for (const c of acct.characters ?? []) {
         const slug = slugFromHref(c.character?.href ?? c.href ?? c.key?.href);
@@ -271,6 +273,7 @@ export async function bnetRoutes(app: FastifyInstance) {
          ON CONFLICT (user_id) DO UPDATE SET token_expires_at = EXCLUDED.token_expires_at`,
         [req.user.id],
       );
+      await logEvent(req.user.id, 'bnet_linked', req);
       await syncUser(req.user.id);
       return reply.redirect('/settings?linked=1');
     }
@@ -298,6 +301,8 @@ export async function bnetRoutes(app: FastifyInstance) {
         [state],
       );
       if (!row) return reply.redirect('/settings?error=expired');
+      // The account that started the link must be the one finishing it.
+      if (!req.user || req.user.id !== row.user_id) return reply.redirect('/settings?error=expired');
 
       try {
         const tokenRes = await fetch(`${OAUTH}/token`, {
@@ -319,8 +324,9 @@ export async function bnetRoutes(app: FastifyInstance) {
            ON CONFLICT (user_id) DO UPDATE SET bnet_id = EXCLUDED.bnet_id, battletag = EXCLUDED.battletag,
              region = EXCLUDED.region, access_token = EXCLUDED.access_token,
              token_expires_at = EXCLUDED.token_expires_at`,
-          [row.user_id, String(info.id), info.battletag, region, tok.access_token, tok.expires_in],
+          [row.user_id, String(info.id), info.battletag, region, encrypt(tok.access_token), tok.expires_in],
         );
+        await logEvent(row.user_id, 'bnet_linked', req);
         await syncUser(row.user_id);
         return reply.redirect('/settings?linked=1');
       } catch (e) {
@@ -345,6 +351,7 @@ export async function bnetRoutes(app: FastifyInstance) {
     if (!user) return;
     await q('DELETE FROM bnet_links WHERE user_id = $1', [user.id]);
     await q('DELETE FROM characters WHERE user_id = $1', [user.id]);
+    await logEvent(user.id, 'bnet_unlinked', req);
     return { ok: true };
   });
 

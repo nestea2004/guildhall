@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
+import { post } from '@/lib/client';
 import { PostCard, type Post } from './PostCard';
 
 export default function LiveThread({
@@ -42,14 +43,9 @@ export default function LiveThread({
     e.preventDefault();
     setSending(true);
     setError('');
-    const res = await fetch(`/api/topics/${topicId}/posts`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ body }),
-    });
-    const data = await res.json().catch(() => ({}));
+    const { ok, data } = await post(`/api/topics/${topicId}/posts`, { body });
     setSending(false);
-    if (!res.ok) return setError(data.error || 'Could not post your reply.');
+    if (!ok) return setError(data.error || 'Could not post your reply.');
     addPost(data.post);
     setBody('');
   }

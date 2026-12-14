@@ -9,6 +9,22 @@ A community site for World of Warcraft: Forever players: Discourse-style forums 
 - **Battle.net link:** sign in with Battle.net, import your Forever characters, pick a main, refresh or unlink.
 - **Armory:** level, race, class, faction, guild, achievement points and equipped gear (quality colours, item level, enchants), cached in Postgres and refreshed in the background.
 
+## Account security
+
+- **Two-factor sign-in** with any authenticator app (TOTP), plus 10 one-time recovery codes. Codes can't be reused, and turning 2FA off or making new recovery codes needs your password and a current code.
+- **Brute-force protection:** an account locks for 15 minutes after 5 wrong passwords or codes, an address after 20, and sign-in routes are rate-limited per address.
+- **Passwords** need at least 10 characters, can't be common or contain your username or email, and are hashed with scrypt at a high cost setting. Alpha accounts are upgraded automatically at their next sign-in.
+- **Password reset by email:** one-hour, single-use links; the request page never reveals whether an email has an account; a reset signs out every device.
+- **Sessions:** only a SHA-256 of each session id is stored, so a database leak can't be used to sign in. Cookies are HttpOnly and SameSite, and use the `__Host-` prefix over HTTPS. Settings lists your signed-in devices so you can sign any of them out. Changing your password signs out your other devices.
+- **Cross-site protection:** every request that changes something must carry a custom header and come from this site's address.
+- **Encryption at rest:** 2FA secrets and Battle.net tokens are encrypted with AES-256-GCM using `APP_SECRET`.
+- **Security headers:** a strict Content Security Policy, no framing, nosniff and a referrer policy; HTTPS mode adds HSTS through Caddy.
+- **Activity log and alerts:** Settings shows recent sign-ins, failed attempts and security changes. Password, 2FA and recovery-code events also send an email alert.
+
+Keep `.env` private and back up `APP_SECRET`: if it's lost or changed, everyone's 2FA has to be set up again and Battle.net has to be relinked.
+
+Email: set `SMTP_URL` (for example `smtps://user:password@smtp.example.com:465`) and `MAIL_FROM`. Until then, emails are written to the API log so you can still pass on a reset link.
+
 ## Stack
 
 | Part | Tech |
@@ -114,4 +130,4 @@ To scale, run more `api` and `web` containers behind a load balancer. Redis keep
 
 ## Not in the alpha yet
 
-Markdown and images in posts, editing and deleting posts, moderation tools, notifications, search, the WordPress-style CMS and plugin system, and email verification.
+Markdown and images in posts, editing and deleting posts, moderation tools, notifications, search, the WordPress-style CMS and plugin system, email verification, changing your email, and passkeys.

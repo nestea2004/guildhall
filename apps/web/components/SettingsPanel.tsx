@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { post as apiPost } from '@/lib/client';
 import { CLASS_COLORS, timeAgo } from '@/lib/format';
 
 type Char = {
@@ -38,10 +39,9 @@ export default function SettingsPanel({
 
   async function post(path: string, okMsg: string) {
     setBusy(true);
-    const res = await fetch(path, { method: 'POST' });
-    const data = await res.json().catch(() => ({}));
+    const { ok, data } = await apiPost(path);
     setBusy(false);
-    setMsg(res.ok ? data.note || okMsg : data.error || 'Something went wrong.');
+    setMsg(ok ? data.note || okMsg : data.error || 'Something went wrong.');
     router.refresh();
   }
 

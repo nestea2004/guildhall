@@ -97,3 +97,15 @@ label { display: block; margin-bottom: 12px; }
 
 .char-list { list-style: none; padding: 0; }
 .char-list li { padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.narrow { max-width: 420px; }
+.steps { padding-left: 20px; }
+.steps li { margin-bottom: 12px; }
+.qr { background: #fff; border-radius: 8px; margin: 8px 0; }
+code, .secret { font-family: ui-monospace, 'Cascadia Code', Menlo, monospace; background: var(--bg); padding: 1px 6px; border-radius: 4px; }
+.recovery { border: 1px solid var(--accent); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.codes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, max-content); gap: 6px 24px; }
+.plain-list { list-style: none; padding: 0; margin: 0; }
+.plain-list li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.plain-list li:last-child { border-bottom: 0; }
+.card h2 + .row { margin-top: 0; }

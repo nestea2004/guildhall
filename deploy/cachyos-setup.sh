@@ -32,7 +32,7 @@ fi
 if docker info >/dev/null 2>&1; then DOCKER=(docker); else DOCKER=(sudo docker); fi
 
 # ---------------------------------------------------------------- .env
-rand() { head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
+rand() { head -c 96 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
 lan_ip() {
   local ip
   ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
@@ -79,6 +79,9 @@ MODE=$MODE
 BIND_ADDR=$BIND_ADDR
 SITE_DOMAIN=$SITE_DOMAIN
 POSTGRES_PASSWORD=$(rand 32)
+APP_SECRET=$(rand 64)
+SMTP_URL=
+MAIL_FROM=Guildhall <no-reply@${SITE_DOMAIN:-localhost}>
 WEB_ORIGIN=$WEB
 REALTIME_PUBLIC_URL=$RT
 COOKIE_SECURE=$SECURE
@@ -92,6 +95,15 @@ EOF
   umask 022
   echo "Saved settings to .env"
 fi
+
+# Older .env files (from before the security update) need a few new settings.
+if ! grep -q '^APP_SECRET=.\+' .env; then
+  sed -i '/^APP_SECRET=/d' .env
+  echo "APP_SECRET=$(rand 64)" >> .env
+  echo "Added APP_SECRET to .env (used to encrypt 2FA secrets and Battle.net tokens; keep it safe and don't change it)."
+fi
+grep -q '^SMTP_URL=' .env || echo 'SMTP_URL=' >> .env
+grep -q '^MAIL_FROM=' .env || echo 'MAIL_FROM=Guildhall <no-reply@localhost>' >> .env
 
 set -a; . ./.env; set +a
 COMPOSE=(-f docker-compose.yml)
@@ -139,4 +151,8 @@ connection" in README.md for a Cloudflare Tunnel alternative.
 EOF
 fi
 echo
+if [ -z "${SMTP_URL:-}" ]; then
+  echo "Email isn't set up yet, so password-reset emails are written to the log instead"
+  echo "(see them with: ${DOCKER[*]} compose logs api | grep -A12 '\[mail\]'). Set SMTP_URL in .env to send real email."
+fi
 echo "It restarts by itself after a reboot. Useful commands are in README.md (Running live)."

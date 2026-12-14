@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { post } from '@/lib/client';
 
 export default function NewTopicForm({
   categories,
@@ -19,14 +20,9 @@ export default function NewTopicForm({
     setBusy(true);
     setError('');
     const form = Object.fromEntries(new FormData(e.currentTarget));
-    const res = await fetch('/api/topics', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(form),
-    });
-    const data = await res.json().catch(() => ({}));
+    const { ok, data } = await post('/api/topics', form);
     setBusy(false);
-    if (!res.ok) return setError(data.error || 'Could not create the topic.');
+    if (!ok) return setError(data.error || 'Could not create the topic.');
     router.push(`/t/${data.id}`);
   }
 

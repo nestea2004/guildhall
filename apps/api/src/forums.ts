@@ -60,7 +60,7 @@ export async function forumRoutes(app: FastifyInstance) {
     },
   );
 
-  app.post('/api/topics', async (req, reply) => {
+  app.post('/api/topics', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req, reply) => {
     const user = requireUser(req, reply);
     if (!user) return;
     const parsed = newTopicBody.safeParse(req.body);
@@ -106,7 +106,10 @@ export async function forumRoutes(app: FastifyInstance) {
     return { topic, posts };
   });
 
-  app.post<{ Params: { id: string } }>('/api/topics/:id/posts', async (req, reply) => {
+  app.post<{ Params: { id: string } }>(
+    '/api/topics/:id/posts',
+    { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (req, reply) => {
     const user = requireUser(req, reply);
     if (!user) return;
     const id = Number(req.params.id);
@@ -123,7 +126,8 @@ export async function forumRoutes(app: FastifyInstance) {
     const post = await loadPost(row!.id);
     emitToTopic(id, 'post:new', post);
     return { post };
-  });
+  },
+  );
 
   app.get<{ Params: { username: string } }>('/api/users/:username', async (req, reply) => {
     const user = await one<{ id: number; username: string; role: string; created_at: string }>(
