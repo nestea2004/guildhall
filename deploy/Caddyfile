@@ -1,0 +1,13 @@
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Live replies (Socket.IO, including WebSockets) go straight to the API.
+	handle /socket.io/* {
+		reverse_proxy api:4000
+	}
+
+	# Everything else, including /api/*, goes to the website.
+	handle {
+		reverse_proxy web:3000
+	}
+}

@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: guildhall
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-guildhall}
+      POSTGRES_DB: guildhall
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U guildhall"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  api:
+    build: ./apps/api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://guildhall:${POSTGRES_PASSWORD:-guildhall}@db:5432/guildhall
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      # Socket.IO for live replies. 127.0.0.1 = this machine only; 0.0.0.0 = your network.
+      - "${BIND_ADDR:-127.0.0.1}:4000:4000"
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        API_INTERNAL_URL: http://api:4000
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      API_INTERNAL_URL: http://api:4000
+    depends_on:
+      - api
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:3000:3000"
+
+volumes:
+  db-data:

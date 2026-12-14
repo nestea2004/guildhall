@@ -1,0 +1,9 @@
+{
+  "name": "guildhall",
+  "private": true,
+  "workspaces": ["apps/api", "apps/web"],
+  "scripts": {
+    "dev:api": "npm run dev -w @guildhall/api",
+    "dev:web": "npm run dev -w @guildhall/web"
+  }
+}
